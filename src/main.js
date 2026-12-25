@@ -267,14 +267,14 @@ const app = {
 // scene flashes past: out in .35 s, back in .7 s, and never two such dips within .9 s of each other.
 // In the last dark the film stands still for seven seconds of real time: first the last words stay, then there is nothing at all, then the light comes.
 // On a slow line the late scenes may not be here yet: then the film waits for them in black.
-const FLY = 15, HOLD = { at: OUTWARD + .30, len: 7 }, NEED = toFilm(386);
+const FLY = 15, HOLD = { at: OUTWARD + .30, len: 7 }, NEED = toFilm(386), FREE = 616, wants = t => !app.whole && t >= NEED && t < FREE;          // NEED to FREE: the scenes whose files may still be on their way. The way home does without them
 function advance(dt) {
   const s = state, sec = dt / 1000, on = s.playing && app.started, k = app.dark; s.sim += sec; s.since += sec; s.rate += ((on ? 1 : 0) - s.rate) * Math.min(1, sec * 3);
   if (typeof s.cut === 'number') { s.cut += sec; s.fade = smooth(0, .7, s.cut); if (s.cut >= .7) { s.cut = null; s.fade = 1; } }
   const d = s.target == null ? 0 : s.target - s.t, far = Math.abs(d) > (s.drag ? .3 : FLY); if (far && s.cut !== 'out' && s.since > .9) { s.cut = 'out'; s.since = 0; }
   if (k.x != null && (s.t !== HOLD.at || s.target != null)) { k.x = null; k.done = true; app.score.free(); }                       // someone travels on, or back: the dark is over
   if (s.cut === 'out') {
-    s.fade = Math.max(0, s.fade - sec / .35); const to = s.target ?? s.t, w = !s.fade && (!app.whole && to >= NEED || to > OUTWARD && homeward.lacks(to, 45)); if (w !== app.waiting) { app.waiting = w; document.getElementById('late').hidden = !w; } if (!s.fade && !w) { s.t = s.target ?? s.t; s.cut = 0; s.v = 0; s.rate = on ? 1 : 0; if (s.drag !== true) { s.target = null; s.drag = false; } }
+    s.fade = Math.max(0, s.fade - sec / .35); const to = s.target ?? s.t, w = !s.fade && (wants(to) || to > OUTWARD && homeward.lacks(to, 45)); if (w !== app.waiting) { app.waiting = w; document.getElementById('late').hidden = !w; } if (w) { const e = document.getElementById('late'), v = wants(to) ? ` ${Math.round(100 * Math.min(1, line.lazy / LATER))}%` : ''; if (e.shown !== v) { e.shown = v; e.textContent = tr(e.dataset.t) + v; } } if (!s.fade && !w) { s.t = s.target ?? s.t; s.cut = 0; s.v = 0; s.rate = on ? 1 : 0; if (s.drag !== true) { s.target = null; s.drag = false; } }
   } else if (s.drag && !far) { if (s.drag === 'last') { s.drag = false; s.target = null; s.rate = 1; } }
   else if (s.target != null && !far) {                                    // travel: critically damped, never faster than the eye can follow
     const want = Math.sign(d) * Math.min(Math.abs(d) * 1.5, 34) + Math.sign(d) * .4; s.v += (want - s.v) * Math.min(1, sec * 2.6);
@@ -285,7 +285,7 @@ function advance(dt) {
     if (k.x == null) s.t = to; else if (on && (k.x += sec) >= HOLD.len && app.score.go()) { k.x = null; k.done = true; s.rate = 1; }
   }
   if (s.t > OUTWARD && s.cut !== 'out' && s.cut == null && homeward?.lacks(s.t, 6)) { s.cut = 'out'; s.target ??= s.t; s.since = 0; }
-  if (!app.whole && s.t >= NEED && s.cut !== 'out') { s.cut = 'out'; s.target = Math.max(s.target ?? 0, s.t); s.t = NEED - .01; s.since = 0; }
+  if (wants(s.t) && s.cut !== 'out') { s.cut = 'out'; s.target = Math.max(s.target ?? 0, s.t); s.t = NEED - .01; s.since = 0; }
   if (s.t < HOLD.at - 12) k.done = false; app.after = s.t < DURATION - .05 ? 0 : app.after + (on && s.target == null ? sec : 0); awake(on && app.after < 6);
   if (!s.held && s.rate > .5) { const k = Math.exp(-sec * .22); s.yawT *= k; s.pitchT *= k; }
   const e = 1 - Math.exp(-sec * 7); s.yaw += (s.yawT - s.yaw) * e; s.pitch += (s.pitchT - s.pitch) * e;
@@ -300,6 +300,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && wa
 { const m = matchMedia('(prefers-reduced-motion: reduce)'); app.calm = m.matches; m.onchange = () => { app.calm = m.matches; }; }
 
 const SMALL = /^(milkyway|earth_(day_4k|aux_4k|elev|patch_\w+)|jupiter|moon|orion_color|mw_\w+|m31_\w+|web_[ab]\d)\.jpg$/;          // the files that also exist at half the width
+const LATER = 27.3e6;          // bytes
 async function boot() {
   initGL(canvas);
   const ms = measure(); tier = pickTier(ms); q = { ...QUALITY[tier] }; cells = bakeCells(96);
@@ -319,7 +320,7 @@ async function boot() {
   const bin = n => tick(grab(A(n), 'arrayBuffer')), img = (n, f, o, p) => tick(loadImage(A(n), f, o, p));
   const slabs = k => [...'01234567'].map(i => A(`web_${k}${i}.jpg`));
   // more than half of all the data belongs to scenes after the seventh minute: the colliding galaxies and the cosmic web. On a fast line it is waited for; on a slow one the film begins without it, and it comes in behind
-  const LATER = 27.3e6, easy = Object.assign(() => app.open ? calm() : pace(), { slice: () => !app.open || app.waiting ? 30 : state.t > 300 ? 10 : 6 }); for (const n of ['merger.bin', 'web_a.bin', 'web_b.bin', 'web_knot.bin', 'web_knot.jpg', 'web_thread.jpg']) lazy.add(A(n)); for (const k of 'ab') for (const u of slabs(k)) lazy.add(u); for (const n of ['mw_disc', 'mw_dust', 'm31_disc', 'm31_dust']) keep.set(A(n + '.jpg'), null);
+  const easy = Object.assign(() => app.open ? calm() : pace(), { slice: () => !app.open || app.waiting ? 30 : state.t > 300 ? 10 : 6 }); for (const n of ['merger.bin', 'web_a.bin', 'web_b.bin', 'web_knot.bin', 'web_knot.jpg', 'web_thread.jpg']) lazy.add(A(n)); for (const k of 'ab') for (const u of slabs(k)) lazy.add(u); for (const n of ['mw_disc', 'mw_dust', 'm31_disc', 'm31_dust']) keep.set(A(n + '.jpg'), null);
   const later = async mrg => {
     const [wa, wb, wpa, wpb, mbin] = await Promise.all([tick(loadArray(slabs('a'), have.slab, easy)), tick(loadArray(slabs('b'), have.slab, easy)), bin('web_a.bin'), bin('web_b.bin'), bin('merger.bin'), bin('web_knot.bin').then(b => cosmos.beads(b)), tick(cosmos.volume(grab(A('web_knot.jpg'), 'blob'), easy)), tick(cosmos.thread(grab(A('web_thread.jpg'), 'blob'), easy))]);
     cosmos.init([{ tex: wa, pts: wpa, box: 378, mean: .22 }, { tex: wb, pts: wpb, box: 1512, mean: .27 }]); await easy();
@@ -379,12 +380,12 @@ async function boot() {
   // draw every station once into a thumbnail so no pipeline is compiled mid-flight
   const LATE = ['trappist', 'pluto', 'uranus', 'mars', 'moon'], thumb = target(64, 36, 'rgba8'), list = [...STATIONS.map(s => s.from + 4), ...[395, 356, 462, 524].map(toFilm), 40, 60, 87, 106, 110, 166, 172, 180, 187, 248, 250, 258, 282, 372, 408, 436, 447, 460, 476, 540, 558, 566.6, 585, 603, 607, 611, 613, 615, ...HOME_STOPS.filter(s => !LATE.includes(s.id)).map(s => s.from + 2), 631.5, 638.5, 703, 714.6], finals = [...HOME_STOPS.filter(s => LATE.includes(s.id)).map(s => s.from + 2), 684.9, 687.7, 688.4, 693, 697];
   const small = t => { const h = state.fade; render(t, 1, .12, { out: thumb, outW: 64, outH: 36 }); state.fade = h; };
-  const wait = [list.filter(t => t >= NEED && t < 616), list.filter(t => !(t >= NEED && t < 616))]; list.splice(0, 99, ...wait[1]); const start = performance.now(), slow4 = () => (LATER - line.lazy) / (line.got / (performance.now() - line.t0)) > 5000 && line.lazy < LATER * .98;      // more than five seconds to go?
+  const wait = [list.filter(wants), list.filter(t => !wants(t))]; list.splice(0, 99, ...wait[1]); const start = performance.now(), slow4 = () => (LATER - line.lazy) / (line.got / (performance.now() - line.t0)) > 5000 && line.lazy < LATER * .98;      // more than five seconds to go?
   for (let i = 0; i < list.length;) { await new Promise(r => { warm = () => { const a = performance.now(); let n = 0; do small(list[i++]); while (++n < 3 && i < list.length && performance.now() - a < 8); warm = null; r(); }; if (document.hidden) warm(); }); bar((29 + 14 * i / list.length) / TOTAL); }
   app.open = !Q.has('t') && !Q.get('bench') && !(+Q.get('at') > NEED - 20) && slow4();
   const complete = async () => { // a lost connection is asked again and again: there are minutes to spare
     for (let n = 0; ; n++) try { await whole; break; } catch (e) { if (!app.open && n > 1) throw e; console.warn('later: ' + e.message); await new Promise(r => setTimeout(r, 6000)); whole = later(mrg); }
-    for (const [i, t] of wait[0].entries()) { if (app.open) { await new Promise(r => setTimeout(r, 400)); await calm(); small(t); } else { await new Promise(r => { warm = () => { small(t); warm = null; r(); }; if (document.hidden) warm(); }); bar((43 + 6 * i / wait[0].length) / TOTAL); } }
+    for (const [i, t] of wait[0].entries()) { if (app.open) { for (let k = 0; k < 8 && !app.waiting; k++) await new Promise(r => setTimeout(r, 50)); await calm(); small(t); } else { await new Promise(r => { warm = () => { small(t); warm = null; r(); }; if (document.hidden) warm(); }); bar((43 + 6 * i / wait[0].length) / TOTAL); } }
     app.whole = true;
   };
   const all = complete(); if (!app.open) await all; else all.catch(e => console.error(e.message));
