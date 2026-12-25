@@ -70,6 +70,7 @@ export default {
     <li>星空：NASA Deep Star Maps 与 HYG 星表</li>
     <li>星系：2MASS Redshift Survey，Tully 星系群表 (2015)</li>
     <li>微波背景：NASA/WMAP 九年全天图，沿银道面的窄带为补绘</li>
+    <li>音乐与音效：由 Versilian Studios 的 VSCO 2 CE 与 VCSL（CC0）中录制的乐器演奏；合唱取自 MuseScore General，源自 Frank Wen 的 FluidR3（MIT）</li>
     <li>字体：Jost（仿照阿波罗11号月面铭牌所用的 Futura）与 Noto Sans SC（均为 SIL OFL）</li>
   </ul>
   <h3>操作</h3>

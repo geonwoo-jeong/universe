@@ -6,7 +6,7 @@
 // A server that cannot send parts of a file gets the old treatment as well: the whole file is fetched, and jumps have music from then on.
 import { grab } from './gl.js';
 import { DURATION } from './journey.js';
-const FILE = 'assets/score.mp3', SR = 48000, END = DURATION + 5.5, LOUD = .92, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const FILE = 'assets/score.mp3?66', SR = 48000, END = DURATION + 5.5, LOUD = .92, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Score {
   constructor() {
     this.on = false; this.muted = false; this.p = []; this.cur = -1; this.live = false; this.hidden = false; this.still = false; this.tries = 0;
@@ -23,7 +23,7 @@ export class Score {
   }
   async load() {
     const a = this.a; this.p = this.e.map(e => { const g = a.createGain(); g.gain.value = 0; a.createMediaElementSource(e).connect(g).connect(this.out); return { e, g, off: 0 }; }); if (this.on) this.unlock();
-    grab('assets/void.mp3', 'arrayBuffer').then(b => a.decodeAudioData(b, b => { const s = a.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .5; s.loopEnd = 16.5; s.connect(this.voidG); s.start(0, .5); }, () => {})).catch(() => {});
+    grab('assets/void.mp3?66', 'arrayBuffer').then(b => a.decodeAudioData(b, b => { const s = a.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .5; s.loopEnd = 16.5; s.connect(this.voidG); s.start(0, .5); }, () => {})).catch(() => {});
     if (await this.parts) return; const film = await grab(FILE, 'arrayBuffer'); this.whole = URL.createObjectURL(new Blob([film], { type: 'audio/mpeg' })); this.p.forEach((p, i) => i !== this.cur && this.swap(p));
   }
   swap(p) { if (this.whole && p.e.src !== this.whole && p.e.paused) p.e.src = this.whole; }

@@ -116,22 +116,28 @@ Open the film with `?bench` in the address and press "Full speed test" on the ti
 
 ## The score
 
-Twelve minutes of orchestra, choir, organ and war drums, written to the film's clock. Every arrival is a downbeat, to within 10 milliseconds. The loudest three seconds are the edge of the universe, half a loudness unit above the supernova. No samples and no recordings: `tools/score/engine.py` computes each sound from oscillators, noise and resonators, and `tools/score/compose.py` is the piece: 13,515 events, from single notes to rushes of wind.
+One piece from the first second to the last, 867 beats long, and a separate layer of sound effects under it.
 
-It is rendered ahead of time into `assets/score.mp3`, so a weak PC only has to play a file. If the film jumps, a second player fades in at the new place. When you pause or travel by hand, the music gives way to a drone and to the wind of your own speed.
-
-- **One theme.** D, E, A, E, D, each step wider than the last. It is asked in the first ten seconds and answered in the last ten.
-- **The players stop.** Before the largest arrivals they fall silent for up to 1.2 seconds, while the hall goes on ringing. Only the end of time is total silence.
+- **One theme.** D, E, A, E, every step wider than the last. The piano asks it over the first night on Earth; every great arrival is built on it; it comes home in the major with the Milky Way, and again on the way back.
+- **One pulse.** The tempo stays near 72 beats a minute. Between two events it takes whatever tempo fits a whole number of beats, so the events fall on the beat and the pulse never has to stop for them (`tempo.py`).
+- **One orchestra, one hall.** Strings and piano for the planets, brass and organ from the Sun on, choir for the black holes and the galaxies, everyone at the edge of the universe. The seats and the reverberation never change.
+- **One line of loudness.** No scene is cut against the next. Twice the music stops: just before the supernova, and at the end of time. That second silence is total.
 - **The film follows the music.** If a slow computer loses frames, the picture catches up. The music is never sped up, slowed down or skipped.
-- **Black holes.** A clock slows down as the camera falls in, over a tone that sinks without ever reaching the bottom (a Shepard glissando).
-- **Cosmic web.** The theme runs at seven speeds at once, from 1/16 of a second to 4 seconds a note, because the web looks alike at every scale.
-- **The way home.** Each stop takes the next note of the theme. Only the Earthrise reaches the last one.
-- **TRAPPIST-1.** A music box in the true ratios of the seven orbits, 24:15:9:6:4:3:2.
-- **The Crab.** The rhythm is cut out of the pulsar's own note, 30 turns a second.
 
-Taken from measurement: the rush of air follows the camera's true rate of zoom. Under the Sun lies its own ringing, oscillation modes 135.1 µHz apart, sped up about 100,000 times. The chord at the edge of the universe is tuned to the five acoustic peaks of the microwave background.
+The instruments are recordings: sections of violins, violas and cellos, horns, trombones, trumpets, tuba, a concert grand, a harp, a pipe organ, timpani and big drums from the public-domain libraries VSCO 2 CE and VCSL, and a choir from the MuseScore General sound font. A small sampler plays them (`orch.py`).
 
-**It was composed and checked by measurement only: timing, loudness, harmony and spectrum. The author cannot hear.**
+### The sound effects
+
+- **The air** is driven by the picture. The motion of the left, middle and right third of the screen was measured 30 times a second, and each third moves its own wind (`motion.py`).
+- **Pass-bys.** Wherever that measurement shows something going past, something is heard going past, on that side.
+- **Places.** Each place has its own bed of sound, and it fades into the next one: the radio murmur of the cities, gliding tones after Saturn's radio, the boiling Sun, the hot gas of the Virgo Cluster, one's own breath on the Moon.
+- **From measurement.** The Sun's ringing uses its real spacing of 135.1 µHz, sped up about 100,000 times. The two black holes chirp the way general relativity says. The Crab hums at 29 hertz, close to its true rate of turning. The chord at the edge of the universe is tuned to the acoustic peaks of the microwave background.
+
+None of it could be heard out there: space is silent. A few sounds are real rhythms or real waves brought into hearing. The rest, from the whoosh of a planet to the roar of the Sun, is theatre.
+
+Everything is rendered ahead of time into `assets/score.mp3`, so a weak PC only has to play a file. If the film jumps, a second player fades in at the new place. When you pause or travel by hand, the music gives way to a drone and to the wind of your own speed.
+
+**It was composed and checked by measurement only: timing, harmony, balance, loudness and spectrum. The author cannot hear.**
 
 ## What is real
 
@@ -216,9 +222,9 @@ src/bench.js      the long speed test
 src/detail.js     the four detail levels, the short speed test, the choice
 tools/            Python that turned the raw data into assets/, or generated them
 tools/fonts.py    cuts the Noto fonts down to the letters the film uses; run it after changing a sentence in src/lang
-tools/score/      the orchestra (engine.py), the composition (compose.py) and the film's timing (cues.mjs)
+tools/score/      the composition (piece.py), the sound effects (sfx.py), the orchestra (orch.py), the mix (mix.py); build.sh runs it all
 ```
 
 ## Credits
 
-NASA Blue Marble, Black Marble, Deep Star Maps and CGI Moon Kit. Planet maps by Solar System Scope (CC BY 4.0). Orion, Andromeda and galaxy imagery by NASA, ESA and the Hubble teams (CC BY 4.0). Milky Way disc after NASA/JPL-Caltech/R. Hurt (SSC/Caltech). HYG star catalogue. 2MASS Redshift Survey with the group catalogue of Tully (2015). NASA/WMAP nine-year map. Typefaces, all under the SIL Open Font License: Jost (`assets/jost-OFL.txt`), Noto Sans KR, JP and SC, cut down to the letters used (`assets/noto-OFL.txt`).
+Instruments: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [VCSL](https://github.com/sgossner/VCSL) by Versilian Studios (CC0). Choir: MuseScore General, MIT license, copyright 2000-02, 2008 Frank Wen, 2014-17 Michael Cowgill, 2018-19 S. Christian Collins; the full notice is in `tools/score/MuseScore_General_License.md`. NASA Blue Marble, Black Marble, Deep Star Maps and CGI Moon Kit. Planet maps by Solar System Scope (CC BY 4.0). Orion, Andromeda and galaxy imagery by NASA, ESA and the Hubble teams (CC BY 4.0). Milky Way disc after NASA/JPL-Caltech/R. Hurt (SSC/Caltech). HYG star catalogue. 2MASS Redshift Survey with the group catalogue of Tully (2015). NASA/WMAP nine-year map. Typefaces, all under the SIL Open Font License: Jost (`assets/jost-OFL.txt`), Noto Sans KR, JP and SC, cut down to the letters used (`assets/noto-OFL.txt`).

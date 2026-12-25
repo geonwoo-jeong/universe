@@ -70,6 +70,7 @@ export default {
     <li>하늘: NASA Deep Star Maps, HYG 항성 목록</li>
     <li>은하: 2MASS Redshift Survey, Tully의 은하군 목록 (2015)</li>
     <li>우주배경복사: NASA/WMAP 9년 지도. 우리은하 면을 따라 난 좁은 띠는 채워 넣음</li>
+    <li>음악과 음향: Versilian Studios의 VSCO 2 CE와 VCSL(CC0)에 녹음된 악기로 연주. 합창은 Frank Wen의 FluidR3에서 나온 MuseScore General(MIT)</li>
     <li>글꼴: Jost(아폴로 11호의 달 명판에 쓰인 Futura를 따른 글꼴), Noto Sans KR (모두 SIL OFL)</li>
   </ul>
   <h3>조작</h3>

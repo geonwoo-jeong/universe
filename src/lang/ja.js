@@ -70,6 +70,7 @@ export default {
     <li>星空: NASA Deep Star Maps、HYG恒星カタログ</li>
     <li>銀河: 2MASS Redshift Survey、Tullyの銀河群カタログ (2015)</li>
     <li>宇宙マイクロ波背景放射: NASA/WMAPの9年間の観測による全天図。天の川に沿った細い帯の部分は補っています</li>
+    <li>音楽と音響: Versilian Studios の VSCO 2 CE と VCSL (CC0) に収録された楽器による演奏。合唱は Frank Wen の FluidR3 をもとにした MuseScore General (MIT)</li>
     <li>書体: Jost(アポロ11号の月面銘板に使われたFuturaにならった書体)、Noto Sans JP(いずれもSIL OFL)</li>
   </ul>
   <h3>操作</h3>
