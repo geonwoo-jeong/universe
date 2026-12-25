@@ -346,7 +346,7 @@ export class FX {
     pipe.beginLayer(f.q.layer); blend.off(); this.g.use({ ...f.rayU, uRect: r, uCam: cam, uNoise: f.noise, uTime: f.time, uX: x, uY: y, uZ: z, uK: k, uGust: gust, uSteps: Math.round(f.q.neb * 1.1) }); quad(); pipe.endLayer();
   }
   // cam: camera relative to the centre in units of the shock radius; ripe: how far the billows have formed (at first the fireball is nearly even, and it must not flicker while it rushes past); fold: how finely the shell has crumpled so far; blue: the heat of the first second
-  blast(f, pipe, cam, { k, age = 1, fold = 1, seed = 0, blue = 0, ripe = 1, calm = 0, rot = [1, 0, 0, 0, 1, 0, 0, 0, 1], layer = .5 }) {
+  blast(f, pipe, cam, { k, age = 1, fold = 1, seed = 0, blue = 0, ripe = 1, calm = 0, rot = [1, 0, 0, 0, 1, 0, 0, 0, 1], layer = Math.min(.5, f.q.layer * 1.1) }) {
     if (k <= .002) return; const r = f.rect(cam.map(x => -x), age > .1 ? 2.1 : 1.21); if (!r) return;                    // with the neutron star before the lens it is far out of focus: there a coarser picture does
     pipe.beginLayer(f.cam.star > .999 ? layer * .62 : layer); blend.off(); this.b.use({ ...f.rayU, uRect: r, uCam: cam, uNoise: f.noise, uTime: f.time, uI: k, uAge: age, uFold: fold, uSeed: seed, uBlue: blue, uRipe: ripe, uCalm: calm, uSteps: Math.max(14, Math.round(32 * Math.sqrt(f.q.neb / 24))), uRot: rot }); quad(); pipe.bindScene(); blend.trans(); const h = pipe.half; this.cr.use({ uTex: h, uS: [pipe.lw, pipe.lh, 1 / h.w, 1 / h.h] }); quad();
   }
