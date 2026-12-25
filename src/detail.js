@@ -1,9 +1,10 @@
 // Picture detail. "Light" is the floor, tuned until a weak built-in graphics chip holds 60 frames per second with it;
 // every level above adds pixels, stars, finer gas and larger maps, for stronger hardware.
-// Before the film the page draws its own heaviest moments, times them, and says what each level would do on this computer.
+// A probe of a third of a second picks the level, and the film can begin at once. Whoever wants to know more presses "Test this computer": the page then draws
+// its own heaviest moments, times them, and says what each level would do. Nothing waits for that, and Begin ends it.
 import { gl, caps, target, free } from './gl.js';
 import { clamp } from './math.js';
-import { changed, tr } from './words.js';
+import { changed, put, tr } from './words.js';
 export const LEVELS = ['low', 'med', 'high', 'ultra'];
 export const NAMES = { low: 'Light', med: 'Standard', high: 'High', ultra: 'Ultra' };
 // max: most pixels in a frame ; least: how small a frame may get before anything else gives way ; ss: at least so many pixels per screen point ; half: size of the layer gas and glow are drawn in
@@ -36,10 +37,10 @@ export const saved = { choice: () => { const c = box.get('detail'); return LEVEL
 // the heaviest moments of the film: two galaxies colliding, light bent round a black hole, a spiral galaxy, new stars in their gas
 const SCENES = [447, 290, 390, 372], ROOM = 13.8, FRAME = 16.7;
 // draw(t, time, scale, out) renders one frame of the film into a picture nobody sees; the title stands still meanwhile
-export async function test({ pipe, q, draw, progress, may, whole = true }) {
+export async function test({ pipe, q, draw, progress, may, stop, whole = true }) {
   const S = whole ? SCENES : SCENES.slice(1);                                                          // the collision, never the dearest of them, may still be on its way
   const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), was = { ...q }, [W, H, half] = [pipe.W, pipe.H, pipe.hk], result = {}; let out = null, over = false, n = 0;
-  const rest = async () => { await new Promise(r => setTimeout(r)); while (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); };                              // lets the page breathe between two bursts, but not the chip: at rest it lowers its clock, and then every number is too bad
+  const rest = async () => { await new Promise(r => setTimeout(r)); while (document.hidden && !stop?.()) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); if (stop?.()) throw null; };                              // lets the page breathe between two bursts, but not the chip: at rest it lowers its clock, and then every number is too bad
   const run = (t, s, k) => { const a = performance.now(); for (let i = 0; i < k; i++) draw(t, 1 + ++n * .016, s, { out, outW: pipe.W, outH: pipe.H }); sync(); return (performance.now() - a) / k; };
   const time = async (t, s) => { run(t, s, 1); let ms = run(t, s, 1); await rest(); if (ms < 120) ms = run(t, s, clamp(Math.ceil(70 / ms), 1, 60)); await rest(); return ms; };                                // milliseconds of one finished frame
   try {
@@ -67,15 +68,16 @@ export async function test({ pipe, q, draw, progress, may, whole = true }) {
 
 // the choice itself: on the title page, and later behind the button "Detail"
 export class Chooser {
-  constructor(el, { pick, retest }) {
-    this.el = el; this.list = el.querySelector('div'); this.note = el.querySelector('p'); this.again = el.querySelector('button');
-    this.list.onchange = e => pick(e.target.value); this.again.onclick = retest; changed(() => { if (this.last) this.show(...this.last); });
+  constructor(el, { pick, test, full, able }) {
+    this.el = el; this.list = el.querySelector('div'); this.note = el.querySelector('p'); [this.again, this.full] = el.querySelectorAll('button'); this.able = able; this.full.onclick = full;
+    this.list.onchange = e => pick(e.target.value); this.again.onclick = test; changed(() => { if (this.last) this.show(...this.last); });
   }
+  busy(v) { this.last = null; put(this.again, 'Stop the test'); this.note.textContent = `${tr('Measuring your graphics chip')} ${Math.round(100 * v)}%`; }
   show(level, res, chosen) {
     this.last = [level, res, chosen]; this.el.disabled = false; const L = res?.levels;
     for (const e of this.list.children) { const l = e.firstChild.value, r = L?.[l]; e.firstChild.checked = l === level; e.classList.toggle('no', !!r && r.fps < 50); e.children[2].textContent = !r ? '' : r.fps ? tr('{0} fps at {1}p', r.fps, r.lines) : tr('Too heavy'); e.children[3].textContent = res && l === res.best ? tr('Recommended') : ''; }
     const r = L?.[level], how = !r ? '' : r.fps >= 59 ? (r.lines >= r.of ? tr('Holds 60 frames per second at {0}p, even in the heaviest moments.', r.of) : tr('Holds 60 frames per second: {0}p where it can, {1}p in the heaviest moments.', r.of, r.lines)) : r.fps ? tr('About {0} frames per second in the heaviest moments, more elsewhere.', r.fps) : tr('Too heavy to hold a smooth picture.');
     this.note.textContent = [tr(ADDS[level]), how, r && tr('Measured on {0}.', chip())].filter(Boolean).join(tr(' '));
-    this.again.hidden = !res;
+    put(this.again, res ? 'Test again' : 'Test this computer'); this.again.hidden = !this.able; if (res) this.full.hidden = !this.able;
   }
 }

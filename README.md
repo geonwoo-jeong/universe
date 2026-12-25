@@ -40,7 +40,7 @@ node serve.mjs 8080
 
 Open http://localhost:8080. It needs a server because browsers block modules and data files opened straight from disk. Any static host works.
 
-On phones and tablets, and after a start that ended in a crash, the film loads its largest maps at half the width (`assets/small`) and skips the measurement on the start screen: 460 MB of graphics memory instead of 860.
+On phones and tablets, and after a start that ended in a crash, the film loads its largest maps at half the width (`assets/small`) and offers no speed test: 460 MB of graphics memory instead of 860.
 
 | Control | Action |
 |---|---|
@@ -52,15 +52,15 @@ On phones and tablets, and after a start that ended in a crash, the film loads i
 | Home, End | Start, end |
 | M, F, H | Mute, full screen, hide the words |
 
-The words are in English, Korean, Japanese or Simplified Chinese. The page starts in the first of the four that the browser prefers. The choice stands in the corner of the title page from the first moment, also while the graphics chip is measured, and behind the Settings button during the film; it is remembered. `?lang=ko` names a language in a link.
+The words are in English, Korean, Japanese or Simplified Chinese. The page starts in the first of the four that the browser prefers. The choice stands in the corner of the title page from the first moment, and behind the Settings button during the film; it is remembered. `?lang=ko` names a language in a link.
 
 `?at=231` is a link to a moment: the title page over that second. The button for it shows while the film is paused.
 
-For testing: `?q=low|med|high|ultra` forces a detail level, `?t=231` starts at a second, `?play` starts without the title, `?mute` starts silent, `?bench` runs the speed test.
+For testing: `?q=low|med|high|ultra` forces a detail level, `?t=231` starts at a second, `?play` starts without the title, `?mute` starts silent, `?bench=now` starts the long speed test by itself.
 
 ## How it holds 60 frames per second
 
-- **Four detail levels, measured on the start screen.** After loading, the page draws four of the film's heaviest moments on each level and times them. It shows the frame rate and picture height each level holds, and recommends one. The choice is remembered, and the Settings button changes it during the film.
+- **Four detail levels, and no waiting for a test.** A probe of a third of a second picks a level that this chip should hold, and Begin is there as soon as the film has loaded. Whoever wants to know more presses "Test this computer": the page draws four of the film's heaviest moments on each level, shows the frame rate and picture height each one holds, and recommends one. Begin ends the test at once. The choice is remembered, and the Settings button changes it during the film.
 - **Resolution follows the load.** `Governor` in `src/pipeline.js` lowers the internal resolution when frames are missed and raises it again when there is room. If it is already at the minimum, it trims step and particle counts.
 - **Driver resets are survived.** The page restarts at the same second, one detail level lighter.
 - **Bodies are ray-traced analytically** inside their own screen rectangle, so empty space costs almost nothing.
@@ -112,7 +112,7 @@ Two rules follow from the Windows test. Loops in large shaders run to a limit ta
 
 ### Test a real machine
 
-Copy the folder to it, start the server and open http://localhost:8080/?bench. It takes about four minutes, tests every stop there and back plus the heaviest moments in between, and lists the frame rate and resolution each one reached.
+Open the film with `?bench` in the address and press "Full speed test" on the title page (the button also appears after "Test this computer"). It takes about four minutes, tests every stop there and back plus the heaviest moments in between, and lists the frame rate and resolution each one reached. It can be stopped at any moment.
 
 ## The score
 
@@ -212,8 +212,8 @@ src/clock.js      how long you have been gone
 src/pipeline.js   HDR, bloom, tone mapping, resolution governor
 src/objects/      one file per kind of thing
 src/audio.js      plays the score in step with the film
-src/bench.js      the ?bench speed test
-src/detail.js     the four detail levels, the measurement on the start screen, the choice
+src/bench.js      the long speed test
+src/detail.js     the four detail levels, the short speed test, the choice
 tools/            Python that turned the raw data into assets/, or generated them
 tools/fonts.py    cuts the Noto fonts down to the letters the film uses; run it after changing a sentence in src/lang
 tools/score/      the orchestra (engine.py), the composition (compose.py) and the film's timing (cues.mjs)

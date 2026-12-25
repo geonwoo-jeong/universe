@@ -206,9 +206,9 @@ export class Voyager {
     const z = this.mid.map(m => V.dot(V.sub(m, cam), w)); this.order.sort((a, b) => z[b] - z[a]); this.order.forEach((j, i) => this.sorted.set(this.wires.subarray(j * 8, j * 8 + 8), i * 8)); gl.bindBuffer(gl.ARRAY_BUFFER, this.wb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.sorted);
     blend.over(); gl.depthMask(false); this.pw.use({ ...U, uPx: f.pix }); gl.bindVertexArray(this.wvao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nw); MS.end(pipe);
     // the Sun in the lens: its veil lies over the craft too, as soon as it clears the rim of the dish
-    this.star.glare(f, s.sun, { col: [1, .93, .82], k: 1.2 * this.clear(o, s.sun) * fade * smooth(61, 63, s.d) * smooth(67.2, 66.95, s.d), size: 1.3, core: 9000, halo: .26 });
+    this.star.glare(f, s.sun, { col: [1, .93, .82], k: 1.2 * this.clear(o, s.sun, s.d) * fade * smooth(61, 63, s.d) * smooth(67.2, 66.95, s.d), size: 1.3, core: 9000, halo: .26 });
   }
-  // how much of the Sun gets past the dish to a camera at o.cam. A flash as it comes out from behind the rim
-  clear(o, sun) { const K = o.R * 1000, z = V.dot(o.cam, sun), r = V.len(V.mad(o.cam, sun, -z)) * K; return z * K > .9 ? 1 : smooth(1.80, 1.93, r) * (1 + .9 * Math.exp(-(((r - 1.98) / .11) ** 2))); }
+  // how much of the Sun gets past the dish to a camera at o.cam. A flash as it comes out from behind the rim. It goes in faster than it comes out, and on that side the tilted dish ends nearer: the edge is wider there, or it would go out like a lamp
+  clear(o, sun, d) { const K = o.R * 1000, z = V.dot(o.cam, sun), r = V.len(V.mad(o.cam, sun, -z)) * K; return z * K > .9 ? 1 : smooth(d < 65.8 ? 1.66 : 1.80, d < 65.8 ? 1.95 : 1.93, r) * (1 + .9 * Math.exp(-(((r - 1.98) / .11) ** 2))); }
   key = 3.1; fill = .050; band = .75;
 }

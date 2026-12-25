@@ -244,7 +244,8 @@ const PROBE_REF = 7;                                                  // ms on a
 const may = k => { const small = Math.min(screen.width, screen.height) < 700, mem = navigator.deviceMemory || 8; return k === 'low' || mem > 2 && (k === 'med' || !small && mem >= 8 && caps.maxTex >= 8192); };      // what memory and screen allow, however fast the chip
 function pickTier(ms) {
   const forced = Q.get('q') || (saved.choice() || (fell ? 'low' : !slim && saved.test()?.best)); if (QUALITY[forced]) return forced;
-  const k = ms < PROBE_REF * 4.5 ? 'high' : ms < PROBE_REF * 7.5 ? 'med' : 'low'; return may(k) ? k : may('med') ? 'med' : 'low';
+  const k = ms < PROBE_REF * 2.3 ? 'high' : ms < PROBE_REF * 4.4 ? 'med' : 'low';          // careful: these are the levels the test itself would recommend at such a time
+  return may(k) ? k : may('med') ? 'med' : 'low';
 }
 
 const app = {
@@ -280,7 +281,7 @@ function advance(dt) {
     const step = s.v * sec; if (Math.abs(d) < .06 || (Math.sign(step) === Math.sign(d) && Math.abs(step) >= Math.abs(d))) { s.t = s.target; s.target = null; s.v = 0; s.rate = 0; } else s.t = clamp(s.t + step, 0, DURATION);
   } else if (s.target == null) {
     s.v = 0; const to = Math.min(DURATION, s.t + (s.rate + (s.rate > .9 ? app.score.pull() : 0)) * sec);
-    if (k.x == null && !k.done && on && !Q.has('bench') && s.t < HOLD.at && to >= HOLD.at) { k.x = 0; s.t = HOLD.at; app.score.hold(); }
+    if (k.x == null && !k.done && on && !app.bench && s.t < HOLD.at && to >= HOLD.at) { k.x = 0; s.t = HOLD.at; app.score.hold(); }
     if (k.x == null) s.t = to; else if (on && (k.x += sec) >= HOLD.len && app.score.go()) { k.x = null; k.done = true; s.rate = 1; }
   }
   if (s.t > OUTWARD && s.cut !== 'out' && s.cut == null && homeward?.lacks(s.t, 6)) { s.cut = 'out'; s.target ??= s.t; s.since = 0; }
@@ -307,9 +308,11 @@ async function boot() {
   pipe = new Pipeline(canvas); size(); addEventListener('resize', () => app.testing || size()); Program.cur = null;
   gov.onStarve = () => { thin(q); gov.min = q.least; };
   const queue = [], pace = () => document.hidden ? null : new Promise(r => queue.push(r));
+  // is it the chip that is slow, or only the screen? Two pictures of this moment, timed to their end
+  const cost = () => { const px = new Uint8Array(4), end = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); let ms = 1e9; end(); for (let i = 0; i < 2; i++) { const a = performance.now(); render(state.t, state.sim, gov.scale); end(); ms = Math.min(ms, performance.now() - a); } return ms; };
   const slow = [], busy = () => app.started && state.playing && !(state.t >= 599.2 && state.t < OUTWARD + .4) && !app.waiting, calm = () => document.hidden ? null : new Promise(r => slow.push(r)); let n4 = 0;       // work that may go on behind the title and, thinly, behind the film; at full force only in the black before the first light
   calm.ms = () => busy() ? state.t > OUTWARD ? 5 : 3 : app.waiting ? 30 : 14; calm.hurry = () => !!app.waiting; calm.on = () => state.playing && !app.waiting;                        // how long one slice of it may take the graphics card
-  let done = 0; const TOTAL = 52, have = { tex: q.tex, slab: q.slab };
+  let done = 0; const TOTAL = 49, have = { tex: q.tex, slab: q.slab };
   const tick = p => p.then(v => { done++; if (!app.open) bar(done / TOTAL); return v; }), $ = id => document.getElementById(id);
   let top = 0; const bar = v => { top = Math.max(top, v); $('bar').style.transform = `scaleX(${Math.min(1, top).toFixed(3)})`; };
   const A = n => (slim && SMALL.test(n) ? 'assets/small/' : 'assets/') + n, eq = { mips: true, aniso: 8, wrap: 'repeat', wrapT: 'clamp' }, cl = { mips: true, aniso: 8 };
@@ -339,8 +342,8 @@ async function boot() {
     if (gaps.length >= 90) {
       const up = (a, b) => a - b, v = clamp(gaps.slice(7).map((_, i) => gaps.slice(i, i + 8).reduce((a, b) => a + b) / 8).sort(up)[8], 2.7, 16.9), mid = [...gaps].sort(up)[45], even = gaps.filter(x => Math.abs(x - mid) < mid * .15).length > 75, had = app.speed?.levels[tier]; gaps.length = 0;
       if (v > mid * .94 && (!app.vs || v < app.vs * .9 || v > app.vs * 1.04 && v < app.vs * 1.35)) { app.vs = v; if (LEVELS.indexOf(tier) < 2) div = Math.max(1, Math.floor(16.67 / v + .2)); }
-      // exactly half speed, although the test held 60 at this very size: the browser saves power, or the screen has 30 Hz. A smaller picture would gain nothing, so the full one comes back
-      if (mid < 25) app.half = 1; else if (app.half !== 2 && even && mid > 31 && mid < 36 && had?.fps >= 60 && gov.scale <= Math.max(gov.min, had.sharp) * 1.05) { app.half = 2; Object.assign(q, QUALITY[tier]); gov.min = q.least; gov.ceil = gov.max; gov.hold = gov.miss = gov.starve = 0; gov.scale = Math.min(1, had.sharp * 1.35); }
+      // exactly half speed, although the test held 60 at this very size, or the picture is as small as it gets and still takes the chip no time: the browser saves power, or the screen has 30 Hz. A smaller picture would gain nothing, so the full one comes back
+      if (mid < 25) app.half = 1; else if (app.half !== 2 && even && mid > 31 && mid < 36 && (had ? had.fps >= 60 && gov.scale <= Math.max(gov.min, had.sharp) * 1.05 : app.ready && !app.testing && gov.scale <= gov.min * 1.05 && app.asked !== tier && (app.asked = tier, cost() < 12))) { app.half = 2; Object.assign(q, QUALITY[tier]); gov.min = q.least; gov.ceil = gov.max; gov.hold = gov.miss = gov.starve = 0; gov.scale = Math.min(1, (had?.sharp ?? .6) * 1.35); }
     }
     if (app.vs && app.vs < 12.5 && div === 1 && app.started) { late += g > app.vs * 1.6 ? 1 : -.06; late = Math.max(0, late); if (late > 12 || gov.scale < .75 && gov.hold > 0) div = Math.max(1, Math.floor(16.67 / app.vs + .2)); }
     gov.target = (app.vs || 16.7) * div * (app.half || 1);
@@ -353,7 +356,7 @@ async function boot() {
     light.take(pipe); ui.update(dt / 1000, f); const c = state.cut;                                    // after a cut the first frames may be slow: the music waits for them
     if (a && dt > 0) app.score.update(state.t, app.started && state.playing && state.target == null && !state.drag && state.rate > .9 && !(c >= 0 && c != null && c < .2), c != null ? 0 : Math.abs(Math.log(f.cam.D / a.cam.D)) / dt * 1000, c != null && !state.drag);
   });
-  for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (app.started && !app.quiet && !Q.has('bench')) app.score.start(); });      // a page opened in mid-film has had no Begin click: the first touch brings the sound
+  for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (app.started && !app.quiet && !app.bench) app.score.start(); });      // a page opened in mid-film has had no Begin click: the first touch brings the sound
   document.addEventListener('visibilitychange', () => { app.score.suspend(document.hidden); if (document.hidden) for (const l of [queue, slow]) while (l.length) l.shift()(); last = performance.now(); });
 
   // stage two: everything else, uploaded a strip per frame
@@ -378,7 +381,7 @@ async function boot() {
   const small = t => { const h = state.fade; render(t, 1, .12, { out: thumb, outW: 64, outH: 36 }); state.fade = h; };
   const wait = [list.filter(t => t >= NEED && t < 616), list.filter(t => !(t >= NEED && t < 616))]; list.splice(0, 99, ...wait[1]); const start = performance.now(), slow4 = () => (LATER - line.lazy) / (line.got / (performance.now() - line.t0)) > 5000 && line.lazy < LATER * .98;      // more than five seconds to go?
   for (let i = 0; i < list.length;) { await new Promise(r => { warm = () => { const a = performance.now(); let n = 0; do small(list[i++]); while (++n < 3 && i < list.length && performance.now() - a < 8); warm = null; r(); }; if (document.hidden) warm(); }); bar((29 + 14 * i / list.length) / TOTAL); }
-  app.open = !Q.has('t') && !Q.has('bench') && !(+Q.get('at') > NEED - 20) && slow4();
+  app.open = !Q.has('t') && !Q.get('bench') && !(+Q.get('at') > NEED - 20) && slow4();
   const complete = async () => { // a lost connection is asked again and again: there are minutes to spare
     for (let n = 0; ; n++) try { await whole; break; } catch (e) { if (!app.open && n > 1) throw e; console.warn('later: ' + e.message); await new Promise(r => setTimeout(r, 6000)); whole = later(mrg); }
     for (const [i, t] of wait[0].entries()) { if (app.open) { await new Promise(r => setTimeout(r, 400)); await calm(); small(t); } else { await new Promise(r => { warm = () => { small(t); warm = null; r(); }; if (document.hidden) warm(); }); bar((43 + 6 * i / wait[0].length) / TOTAL); } }
@@ -400,20 +403,28 @@ async function boot() {
     await painted; if (state.t < OUTWARD) { const b = app.baking; app.baking = true; try { await homeward.finer(calm, () => state.target ?? state.t); } finally { app.baking = b; } }          // only this waits for the first maps to be done. The Earth and the web do not: whoever begins at once would see them coarse for ten minutes
   };
   const apply = lv => { if (!QUALITY[lv]) return; tier = app.tier = window.U.tier = lv; Object.assign(q, QUALITY[lv]); size(); Program.cur = null; div = 1; gov.ceil = gov.max; gov.gpu = gov.miss = gov.hold = 0; gov.cool = 30; gov.scale = guess(); job = (job || Promise.resolve()).then(finer).catch(e => console.error(e.message)); };
-  const pick = lv => { saved.choose(lv); apply(lv); chooser.show(lv, app.speed, true); };
-  const time = async () => { const say = $('beginText'), b = $('begin'), word = say.dataset.t; b.disabled = true; app.testing = true; top = 0; put(say, 'Measuring your graphics chip'); const fade = state.fade; await pace();
-    try { app.speed = await test({ pipe, q, may, whole: app.whole, draw: render, progress: v => bar((49 + 3 * v) / TOTAL) }); saved.keep(app.speed); } finally { Program.cur = null; state.fade = fade; app.testing = false; size(); bar(1); last = performance.now(); b.disabled = false; put(say, word); } };
-  const chooser = app.chooser = new Chooser($('detail'), { pick, retest: async () => { if (app.started || app.testing) return; $('detail').disabled = true; try { await time(); saved.choose(null); apply(app.speed.best); chooser.show(app.speed.best, app.speed); } finally { $('detail').disabled = false; } } });
-  app.tier = tier; app.speed = slim ? null : saved.test(); if (!slim && !app.speed && !Q.has('t') && !Q.has('bench') && !Q.has('q')) await time().catch(e => console.warn('speed test: ' + e.message));
-  const late0 = rest(); Promise.all([late0, all]).then(() => free(thumb), () => {});                  // both draw into it if (app.speed && !Q.get('q') && !saved.choice() && app.speed.best !== tier) apply(app.speed.best);
+  // the test: only when asked for. The film can begin, or another level be picked, in the middle of it: then it ends within a tenth of a second or so
+  let ended = Promise.resolve(); const tryOut = async () => {
+    if (app.started) return; if (app.testing) { app.quit = true; return; }
+    app.testing = true; app.quit = false; let over, r = null; ended = new Promise(f => { over = f; }); const fade = state.fade; chooser.busy(0); await pace();
+    try { r = await test({ pipe, q, may, whole: app.whole, draw: render, stop: () => app.quit, progress: v => chooser.busy(v) }); } catch (e) { if (e) console.warn('speed test: ' + e.message); }
+    Program.cur = null; state.fade = fade; app.testing = false; size(); last = performance.now(); if (r) { app.speed = r; saved.keep(r); if (!saved.choice() && r.best !== tier) apply(r.best); } chooser.show(tier, app.speed, !!saved.choice()); over(); };
+  const pick = lv => { saved.choose(lv); if (app.testing) { app.quit = true; ended.then(() => { apply(lv); chooser.show(lv, app.speed, true); }); return; } apply(lv); chooser.show(lv, app.speed, true); };
+  // the long one, ?bench in the address: it plays a few seconds of every stop
+  const full = async () => {
+    app.quit = true; put($('fulltest'), 'Loading the sky'); const [{ bench }] = await Promise.all([import('./bench.js'), ended, all, late0]); put($('fulltest'), 'Full speed test, 4 minutes'); if (app.started) return; app.started = app.bench = true; const c = document.body.classList; c.remove('title'); c.add('hide');
+    bench({ state, gov, pipe, tier, leave() { app.started = app.bench = false; Object.assign(state, { t: 0, target: null, fade: 0, cut: 0, v: 0, rate: 0, playing: false }); apply(tier); c.remove('hide'); c.add('title'); } }); };
+  const chooser = app.chooser = new Chooser($('detail'), { pick, test: tryOut, full, able: !slim }); if (Q.has('bench')) $('fulltest').hidden = false;
+  app.tier = tier; app.speed = slim ? null : saved.test();
+  const late0 = rest(); Promise.all([late0, all]).then(() => free(thumb), () => {});                  // both draw into it
   chooser.show(tier, app.speed, !!saved.choice());
-  if (Q.has('t') || Q.has('bench')) await late0;
+  if (Q.has('t')) await late0;
   // ?at=300 is a link to a moment: the title page over the picture of that second. (?t=300 is for tests: a still picture, no title)
-  const at = Q.has('t') || Q.has('bench') ? 0 : clamp(+Q.get('at') || 0, 0, DURATION - 1); if (at > OUTWARD + 40) await late0; if (at) { state.t = at; state.fade = 0; }
-  app.ready = true; const b = $('begin'); b.disabled = false; put($('beginText'), at ? 'Begin here' : 'Begin'); $('trouble').hidden = true; b.onclick = () => { app.start(); canvas.focus?.(); };
+  const at = Q.has('t') ? 0 : clamp(+Q.get('at') || 0, 0, DURATION - 1); if (at > OUTWARD + 40) await late0; if (at) { state.t = at; state.fade = 0; }
+  app.ready = true; bar(1); const b = $('begin'); b.disabled = false; put($('beginText'), at ? 'Begin here' : 'Begin'); $('trouble').hidden = true; b.onclick = () => { app.quit = true; app.start(); canvas.focus?.(); };
   $('over').hidden = !at; $('over').onclick = () => { state.t = state.fade = 0; app.start(); };
   if (Q.has('t')) { app.started = true; document.body.classList.remove('title'); if (Q.get('ui') !== '1') document.body.classList.add('hide'); state.playing = Q.has('play'); }
-  if (Q.has('bench')) { app.started = true; document.body.classList.remove('title'); document.body.classList.add('hide'); import('./bench.js').then(m => m.bench({ state, gov, pipe, tier })); }
+  if (Q.get('bench') === 'now') full();
   document.body.dataset.ready = '1'; setTimeout(stands, 60000); setTimeout(() => sessionStorage.removeItem('lost'), 120000);
 }
 // from the moment they start to fall, both spirals turn as well (src/encounter.js)
