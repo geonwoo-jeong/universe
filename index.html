@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>To Scale: Earth to the edge of the observable universe</title>
+<meta name="description" content="One unbroken camera move from Earth to the edge of the observable universe and the end of time, rendered live from real survey data and simulation.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32'/%3E%3Cg fill='none' stroke='%23eae6dc'%3E%3Ccircle cx='16' cy='16' r='13' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='6' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%23eae6dc'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/jost-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/ui.css">
+<script>
+// Which language? A link may name one (?lang=ko), an earlier visit may have chosen one; otherwise the first of the four that the browser prefers
+(() => {
+  const L = ['en', 'ko', 'ja', 'zh'], ok = c => L.includes(c) ? c : null, F = { ko: 'kr', ja: 'jp', zh: 'sc' }; let own = null; try { own = localStorage.getItem('lang'); } catch { /* private window */ }
+  const c = ok(new URLSearchParams(location.search).get('lang')) || ok(own) || (navigator.languages?.length ? navigator.languages : [navigator.language || 'en']).map(l => l.toLowerCase().split('-')[0]).map(l => l === 'yue' ? 'zh' : l).find(ok) || 'en', h = document.documentElement;
+  h.lang = c; if (c === 'en') return; h.classList.add('wait'); setTimeout(() => h.classList.remove('wait'), 6000);          // no English first that turns into Korean a moment later
+  const pre = (rel, href, o) => document.head.append(Object.assign(document.createElement('link'), { rel, href }, o)); pre('modulepreload', `src/lang/${c}.js`); pre('preload', `assets/noto-${F[c]}.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: '' });
+})();
+</script>
+</head>
+<body class="title">
+<canvas id="gl" aria-label="Real-time view of the universe. Drag to look around, scroll to travel." data-a></canvas>
+<div id="marks" aria-hidden="true"></div>
+<div id="shade" aria-hidden="true"></div>
+
+<section id="card" aria-live="polite">
+  <h2 id="name"></h2>
+  <p id="size"><span></span><span></span></p>
+  <p id="line"></p>
+</section>
+
+<section id="intro">
+  <h1>To Scale</h1>
+  <p data-t>From Earth to the edge of the observable universe, in one unbroken shot. Twelve minutes for you. All of time outside.</p>
+  <button id="begin" disabled><span id="beginText" data-t>Loading the sky</span><i id="bar"></i></button>
+  <button id="over" data-t hidden>From the start</button>
+  <p class="hint" id="trouble" role="alert" hidden></p>
+  <p class="hint how" data-t>Best in a dark room, with sound. Drag to look around, scroll to travel.</p>
+  <p class="hint" data-t>Contains bright flashes and fast movement.</p>
+  <fieldset id="detail" disabled>
+    <legend data-t>Picture detail</legend>
+    <div>
+      <label><input type="radio" name="detail" value="low"><b data-t>Light</b><span></span><em></em></label>
+      <label><input type="radio" name="detail" value="med"><b data-t>Standard</b><span></span><em></em></label>
+      <label><input type="radio" name="detail" value="high"><b data-t>High</b><span></span><em></em></label>
+      <label><input type="radio" name="detail" value="ultra"><b data-t>Ultra</b><span></span><em></em></label>
+    </div>
+    <p aria-live="polite"></p>
+    <button type="button" data-t>Measure again</button>
+  </fieldset>
+</section>
+
+<fieldset id="lang">
+  <legend data-t>Language</legend>
+  <label lang="en"><input type="radio" name="lang" value="en"><b>English</b></label>
+  <label lang="ko"><input type="radio" name="lang" value="ko"><b>한국어</b></label>
+  <label lang="ja"><input type="radio" name="lang" value="ja"><b>日本語</b></label>
+  <label lang="zh"><input type="radio" name="lang" value="zh"><b>中文</b></label>
+</fieldset>
+<script>document.querySelector(`#lang [value=${document.documentElement.lang}]`).checked = true;</script>
+
+<p id="late" role="status" data-t hidden>Loading the sky</p>
+<section id="end" hidden>
+  <button id="again" data-t>Begin again</button>
+  <button id="endAbout" data-t>How this was made</button>
+  <p id="light"></p>
+</section>
+
+<nav id="tools" aria-label="Playback" data-a>
+  <button id="words" data-t>Show the words</button>
+  <button id="copy" data-t>Copy link to this moment</button>
+  <button id="play" aria-keyshortcuts="Space">Pause</button>
+  <button id="mute" aria-keyshortcuts="M" data-t>Mute</button>
+  <button id="full" aria-keyshortcuts="F" data-t>Full screen</button>
+  <button id="pic" aria-expanded="false" aria-controls="detail" data-t>Settings</button>
+  <button id="about" data-t>About</button>
+</nav>
+
+<section id="clock"><span id="from">Since you left Earth</span><b id="time"></b></section>
+<div id="zeros" aria-hidden="true"></div>
+
+<footer id="ruler">
+  <p id="view"></p>
+  <div id="scale" role="slider" tabindex="0" aria-label="Progress of the film" data-a aria-valuemin="0" aria-valuemax="100"></div>
+</footer>
+
+<dialog id="info">
+  <form method="dialog"><button data-t>Close</button></form>
+  <div data-h="about">
+  <h2>How this was made</h2>
+  <p>Everything is drawn live by your graphics chip in one continuous camera move. There are no videos and no cuts.</p>
+  <h3>What is true to scale</h3>
+  <p>Sizes are measured values, except where noted here. From Neptune to TON 618 the gaps between neighbours are shortened so they can share a frame, and brightness is adjusted at each step the way a camera’s exposure would be. From the Orion Nebula outward, positions and distances are the real ones. In the view of the whole Solar System the planets are 500 times too large, or you could not see them. On the way home every world is at its true distance from Earth, but they have been brought onto one line of sight. The planets of TRAPPIST-1 are drawn four times too large there, or they would be dots.</p>
+  <h3>Time</h3>
+  <p>The film moves through time as it moves through space, and the clock shows how long you have been away. Days pass at Earth, a century at Neptune, a hundred thousand years at Betelgeuse, seven billion when the Milky Way and Andromeda merge. In the dark near the end it reads a 1 with a hundred zeros, about when the largest black holes will have evaporated. After the new beginning it counts the distance to Earth.</p>
+  <h3>What is staged</h3>
+  <p>Every event is a real or predicted one, but the cast has been brought together. VY Canis Majoris is nowhere near M87*, though a black hole of that mass would pull such a star apart at just this distance. TON 618 and M87* will never meet. Betelgeuse may explode at any time in the next hundred thousand years or so. The comet needed five and a half days to strike Jupiter with all its pieces, not nine seconds. The light echo is set around Rigel, where none has been seen; real ones are known around other stars. The bending of distant galaxies is borrowed from heavier clusters than Virgo, and whether Andromeda and the Milky Way merge at all is about even odds. Magnetic fields, solar wind and the rings left by the first sound waves are invisible, and are drawn so they can be seen. Diamond rain is supported by experiments, never observed. The wave from the merging black holes is drawn vastly too strong, and in truth it carries no light. Beyond Laniakea you see today’s universe, although the clock runs on. No other universe has ever been found, and astronomers have looked for the scar that such a meeting would leave. A second beginning is a conjecture too; what happens after it follows the first one, as far as we can reconstruct it. The pale blue dot seen from Voyager is set apart from the Sun and brightened: from there Earth is lost in the glare. Orion and Sirius are placed above the last sunrise.</p>
+  <h3>What is measured, what is computed</h3>
+  <p>Earth, the giant planets, the Orion Nebula, the night sky, 43,000 galaxies and the cosmic microwave background are real data. Black holes trace light through curved spacetime. The flow lines of Laniakea are computed from the galaxy catalogue. The cosmic web and the collision of the two galaxies are simulations run for this piece. Star surfaces, the Milky Way seen from outside and faint companion galaxies are informed reconstructions: nobody has photographed them this way.</p>
+  <h3>Sources</h3>
+  <ul>
+    <li>Earth: NASA Blue Marble and Black Marble</li>
+    <li>Moon: NASA CGI Moon Kit</li>
+    <li>Jupiter, Saturn, Neptune: Solar System Scope (CC BY 4.0), from NASA mission imagery</li>
+    <li>Orion, Andromeda and galaxy portraits: NASA, ESA and the Hubble Heritage and Hubble teams (CC BY 4.0)</li>
+    <li>Milky Way disc: after NASA/JPL-Caltech/R. Hurt (SSC/Caltech)</li>
+    <li>Sky: NASA Deep Star Maps and the HYG star catalogue</li>
+    <li>Galaxies: 2MASS Redshift Survey, group catalogue of Tully (2015)</li>
+    <li>Microwave background: NASA/WMAP nine-year map, with a thin band along the Milky Way’s plane filled in</li>
+    <li>Typefaces: Jost, after Futura, the lettering on the Apollo 11 lunar plaque; Noto Sans (both SIL OFL)</li>
+  </ul>
+  <h3>Controls</h3>
+  <p><kbd>Space</kbd> or a click on the picture pauses, <kbd>←</kbd> <kbd>→</kbd> previous and next, <kbd>Home</kbd> <kbd>End</kbd> start and end, <kbd>M</kbd> mute, <kbd>H</kbd> hide the words, <kbd>F</kbd> full screen. Drag to orbit. Scroll or pinch to travel.</p>
+  </div>
+  <p id="stats"></p>
+</dialog>
+<noscript>This needs JavaScript and WebGL 2.<br>JavaScript와 WebGL 2가 필요합니다.<br>JavaScriptとWebGL 2が必要です。<br>需要 JavaScript 和 WebGL 2。</noscript>
+<script>
+// The film could not start: say so, and offer another try. It stands here because the program itself may be what is missing
+function stuck() {
+  const b = document.getElementById('begin'), t = document.getElementById('trouble'); b.disabled = false; b.onclick = () => location.reload();
+  const [again, why] = { ko: ['다시 시도', '영화의 일부를 불러오지 못했습니다.'], ja: ['もう一度試す', '映像の一部を読み込めませんでした。'], zh: ['重试', '影片未能完整载入。'] }[document.documentElement.lang] || ['Try again', 'Part of the film did not arrive.'];
+  const say = document.getElementById('beginText'); say.dataset.t = 'Try again'; t.dataset.t = 'Part of the film did not arrive.'; say.textContent = again;
+  document.getElementById('bar').style.transform = 'none'; t.textContent = why; t.hidden = false; document.documentElement.classList.remove('wait');
+}
+setTimeout(() => { if (!window.awake) stuck(); }, 40000);
+</script>
+<script type="module" src="src/main.js" onerror="stuck()"></script>
+</body>
+</html>
