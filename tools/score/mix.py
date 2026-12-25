@@ -1,5 +1,5 @@
 """The desk: balances the stems, keeps the theme in front, lets big effects push the music down for a moment, and brings the whole film to one loudness line without steps. mix.py out.wav"""
-import sys, os, numpy as np, engine as E, loud
+import sys, os, json, numpy as np, engine as E, loud
 from tempo import A, at
 from scipy.io import wavfile
 SR = 48000; LEN = 727.0; N = int(LEN * SR); H = os.path.dirname(os.path.abspath(__file__)); hop = .1; T = np.arange(int(LEN / hop)) * hop
@@ -26,7 +26,9 @@ def main(out):
     mus = E.fil(mus, ('hp', 26, .7), ('pk', 240, .8, -1.5), ('pk', 2600, .7, 1.2), ('hs', 8000, .7, 1.5)); lt = sec(loud.curve(mus)); g = [0. if WANT[n] is None else float(np.clip(WANT[n] - l, -16, 9)) for (n, a, b), l in zip(SEC, lt)]; i0 = [n for n, *_ in SEC].index('SILENCE'); g[i0] = g[i0 - 1]
     mus = mus * up(db(smooth(line(g), .6)))
     # ---------- effects: under them the music gives way, by as much as they are louder than it, never more than five decibels
-    fx = stem('fx'); bed = stem('bed'); air = stem('air'); lf = loud.curve(fx, .2, hop); la = loud.curve(air, .4, hop); k = -20.5 - np.percentile(la, 97); air *= db(k).astype(np.float32); m = loud.curve(mus, 3., hop); m = np.interp(T, np.arange(len(m)) * hop + 1.5, m); f = np.interp(T, np.arange(len(lf)) * hop + .1, lf); duck = np.clip((f - (m - 5)) * .55, 0, 5.); d = duck.copy()
+    fx = stem('fx'); bed = stem('bed'); air = stem('air'); lf = loud.curve(fx, .2, hop); la = loud.curve(air, .4, hop); k = -20.5 - np.percentile(la, 97); air *= db(k).astype(np.float32)
+    if os.path.exists(H + '/fxgain.json'): G = json.load(open(H + '/fxgain.json')); G = smooth(line([G[n] for n, *_ in SEC], lead=1., slow=2.), 1.2); q = up(db(G)); bed *= q; air *= q; lf = np.interp(T, np.arange(len(lf)) * hop + .1, lf); fx *= up(db(smooth(np.where(G > 0, G * np.clip((-13 - lf) / 9, 0, 1), G), .5))); lf = loud.curve(fx, .2, hop)      # masked.py works these out
+    m = loud.curve(mus, 3., hop); m = np.interp(T, np.arange(len(m)) * hop + 1.5, m); f = np.interp(T, np.arange(len(lf)) * hop + .1, lf); duck = np.clip((f - (m - 5)) * .55, 0, 5.); d = duck.copy()
     for i in range(1, len(d)): d[i] = max(duck[i], d[i - 1] - 5. * hop / 1.4)
     d = smooth(d, .25); amb = bed + air; print('air raised by', round(float(k), 1), 'dB; music gives way more than 2 dB for', round(float((d > 2).mean() * LEN), 1), 's')
     m0 = loud.curve(mus, .4, hop); m0 = np.interp(T, np.arange(len(m0)) * hop + .2, m0); amb *= up(db(-np.clip((m0 + 15) * .35, 0, 3)))

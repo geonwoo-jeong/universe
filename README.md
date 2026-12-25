@@ -131,6 +131,7 @@ The instruments are recordings: sections of violins, violas and cellos, horns, t
 - **The air** is driven by the picture. The motion of the left, middle and right third of the screen was measured 30 times a second, and each third moves its own wind (`motion.py`).
 - **Pass-bys.** Wherever that measurement shows something going past, something is heard going past, on that side.
 - **Places.** Each place has its own bed of sound, and it fades into the next one: the radio murmur of the cities, gliding tones after Saturn's radio, the boiling Sun, the hot gas of the Virgo Cluster, one's own breath on the Moon.
+- **Neither drowns the other.** Music and effects were compared in 24 bands of hearing, 20 times a second, and each scene's effects set so that both can be heard (`masked.py`).
 - **From measurement.** The Sun's ringing uses its real spacing of 135.1 µHz, sped up about 100,000 times. The two black holes chirp the way general relativity says. The Crab hums at 29 hertz, close to its true rate of turning. The chord at the edge of the universe is tuned to the acoustic peaks of the microwave background.
 
 None of it could be heard out there: space is silent. A few sounds are real rhythms or real waves brought into hearing. The rest, from the whoosh of a planet to the roar of the Sun, is theatre.

@@ -6,7 +6,7 @@
 // A server that cannot send parts of a file gets the old treatment as well: the whole file is fetched, and jumps have music from then on.
 import { grab } from './gl.js';
 import { DURATION } from './journey.js';
-const FILE = 'assets/score.mp3?66', SR = 48000, END = DURATION + 5.5, LOUD = .92, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const FILE = 'assets/score.mp3?67', SR = 48000, END = DURATION + 5.5, LOUD = .92, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Score {
   constructor() {
     this.on = false; this.muted = false; this.p = []; this.cur = -1; this.live = false; this.hidden = false; this.still = false; this.tries = 0;
